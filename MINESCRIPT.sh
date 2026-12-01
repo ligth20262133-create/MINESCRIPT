@@ -1,4 +1,8 @@
 #!/bin/bash
+if [ -z "${BASH_VERSION:-}" ]; then
+    export MINESCRIPT_BASH_REEXEC=1
+    exec bash "$0" "$@"
+fi
 set -Eeuo pipefail
 
 REPO="ligth20262133-create/Horizon-Offline-Launcher"
@@ -262,27 +266,37 @@ print("Recursos:", assets_dir)
 PY
 
 echo
+echo
 echo "[4/5] Criando inicializador isolado..."
 
 mkdir -p "$BASE/bin" "$BASE/config" "$BASE/data" "$BASE/cache"
 
-cat > "$BASE/bin/iniciar-horizon" <<EOF
+cat > "$BASE/bin/iniciar-horizon" <<HORIZON_EOF
 #!/bin/bash
 BASE="$BASE"
 export XDG_CONFIG_HOME="\$BASE/config"
 export XDG_DATA_HOME="\$BASE/data"
 export XDG_CACHE_HOME="\$BASE/cache"
 exec "$HORIZON/$ASSET" "\$@"
-EOF
+HORIZON_EOF
 
 chmod +x "$BASE/bin/iniciar-horizon"
 
 echo
-echo "[5/5] Criando atalho..."
+echo "[5/5] Configurações opcionais"
 
-mkdir -p "$HOME/.local/share/applications"
+read -rp "Criar atalho na área de trabalho? [y/N]: " DESKTOP
 
-cat > "$HOME/.local/share/applications/minescript-$NAME.desktop" <<EOF
+if [[ "$DESKTOP" =~ ^[yY]$ ]]; then
+    if command -v xdg-user-dir >/dev/null 2>&1; then
+        DESKTOP_DIR="$(xdg-user-dir DESKTOP)"
+    else
+        DESKTOP_DIR="$HOME/Desktop"
+    fi
+
+    mkdir -p "$DESKTOP_DIR"
+
+    cat > "$DESKTOP_DIR/Horizon-$NAME.desktop" <<DESKTOP_EOF
 [Desktop Entry]
 Type=Application
 Name=Horizon - $NAME
@@ -290,13 +304,29 @@ Comment=Horizon Offline Launcher
 Exec=$BASE/bin/iniciar-horizon
 Terminal=false
 Categories=Game;
-EOF
+DESKTOP_EOF
 
-chmod +x "$HOME/.local/share/applications/minescript-$NAME.desktop"
+    chmod +x "$DESKTOP_DIR/Horizon-$NAME.desktop"
+    echo "Atalho criado em: $DESKTOP_DIR/Horizon-$NAME.desktop"
+else
+    echo "Atalho não criado."
+fi
+
+read -rp "Criar comando horizon no terminal? [y/N]: " MAKE_ALIAS
+
+if [[ "$MAKE_ALIAS" =~ ^[yY]$ ]]; then
+    touch "$HOME/.bashrc"
+    grep -v '^alias horizon=' "$HOME/.bashrc" > "$HOME/.bashrc.tmp" || true
+    mv "$HOME/.bashrc.tmp" "$HOME/.bashrc"
+    echo "alias horizon='$BASE/bin/iniciar-horizon'" >> "$HOME/.bashrc"
+    echo "Alias criado. Ative com: source ~/.bashrc"
+else
+    echo "Alias não criado."
+fi
 
 echo
 echo "=========================================="
-echo "          INSTALAÇÃO PREPARADA"
+echo "         MINESCRIPT CONCLUÍDO"
 echo "=========================================="
 echo
 echo "Pasta principal: $BASE"
@@ -307,10 +337,18 @@ echo "Bibliotecas:     $LIBRARIES"
 echo "Recursos:        $ASSETS"
 echo "Inicializador:   $BASE/bin/iniciar-horizon"
 echo
-echo "Java 25: o Horizon pode baixá-lo durante Prepare."
+echo "PRIMEIRA EXECUÇÃO:"
+echo "1. Abra o Horizon."
+echo "2. Selecione o JAR em Choose jar."
+echo "3. Clique em Prepare."
+echo "4. Aguarde a preparação terminar."
+echo "5. Clique em Play."
 echo
-echo "Abra o Horizon, escolha o JAR acima em Choose jar"
-echo "e execute Prepare para concluir a preparação."
+read -rp "Deseja abrir o Horizon agora? [y/N]: " OPEN_NOW
+
+if [[ "$OPEN_NOW" =~ ^[yY]$ ]]; then
+    "$BASE/bin/iniciar-horizon" &
+fi
+
 echo
-echo "Atalho criado no menu de aplicativos."
 echo "MINESCRIPT finalizado."
