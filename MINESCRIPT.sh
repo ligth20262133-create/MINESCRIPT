@@ -1,3 +1,4 @@
+
 #!/bin/bash
 set -Eeuo pipefail
 
@@ -18,7 +19,7 @@ if [[ ! "$NAME" =~ ^[a-zA-Z0-9._-]+$ ]]; then
     exit 1
 fi
 
-BASE="$HOME/Jogos/$NAME"
+BASE="$HOME/Jogos-Horizon/$NAME"
 HORIZON="$BASE/Horizon"
 MC="$BASE/Minecraft"
 VERSION_DIR="$MC/versions/$VERSION"
